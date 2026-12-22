@@ -16,6 +16,7 @@ export class CatalogStore {
   private readonly loadingState = signal(false);
   private readonly loadedState = signal(false);
   private readonly errorState = signal<string | null>(null);
+  private pending?: Promise<void>;
 
   readonly loading = this.loadingState.asReadonly();
   readonly loaded = this.loadedState.asReadonly();
@@ -36,9 +37,21 @@ export class CatalogStore {
   );
   readonly filteredSongs = computed(() => filterEntries(this.songs(), this.query()));
 
-  async load(force = false): Promise<void> {
-    if (this.loadingState() || (this.loadedState() && !force)) return;
+  /** Carga el catálogo una vez. Si ya hay una carga en curso, devuelve esa misma promesa. */
+  load(force = false): Promise<void> {
+    if (this.pending) return this.pending;
+    if (this.loadedState() && !force) return Promise.resolve();
+    this.pending = this.fetch().finally(() => (this.pending = undefined));
+    return this.pending;
+  }
 
+  /** Como `load`, pero lanza un `Error` con el motivo si el catálogo no se pudo cargar. */
+  async ensureLoaded(): Promise<void> {
+    await this.load();
+    if (!this.loadedState()) throw new Error(this.errorState() ?? 'No se pudo cargar el catálogo');
+  }
+
+  private async fetch(): Promise<void> {
     this.loadingState.set(true);
     this.errorState.set(null);
     try {

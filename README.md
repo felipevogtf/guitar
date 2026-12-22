@@ -52,7 +52,7 @@ Para darle nombre y orden a las categorías, crea `public/categories.json` (opci
 
 Las categorías sin entrada van al final, en orden alfabético y con el nombre de la carpeta.
 
-Los dos ejercicios que vienen en `public/tabs/exercises/` son ejemplos: bórralos cuando quieras.
+Los ejercicios que vienen en `public/tabs/exercises/` son ejemplos: bórralos cuando quieras.
 
 > GitHub Pages es público: no subas al repo canciones con derechos de autor. Esas se cargan desde **Mis tabs**.
 

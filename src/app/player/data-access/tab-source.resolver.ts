@@ -22,7 +22,7 @@ export class TabSourceResolver {
       return { title: tab.name, data: tab.data };
     }
 
-    await this.catalog.load();
+    await this.catalog.ensureLoaded();
     const entry = this.catalog.find(ref.id);
     if (!entry) throw new Error('No se encontró esta tab en el catálogo.');
     return { title: entry.title, data: await this.catalog.fetchFile(entry) };

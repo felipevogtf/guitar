@@ -96,7 +96,7 @@ cada uno con las mismas subcarpetas, y aliases `@core/*`, `@shared/*`, `@catalog
 
 ```
 guitar/                              # raíz del repo = raíz del proyecto Angular (sin subcarpeta)
-├── angular.json · package.json · tsconfig.json · eslint.config.js · .prettierrc · .npmrc
+├── angular.json · package.json · tsconfig.json · eslint.config.js · .prettierrc
 ├── .github/workflows/deploy.yml     # lint + tests + build + despliegue a GitHub Pages
 ├── scripts/
 │   ├── generate-catalog.mjs         # recorre public/tabs/ y escribe public/catalog.json
@@ -121,8 +121,7 @@ guitar/                              # raíz del repo = raíz del proyecto Angul
 │       │   └── pages/not-found-page/
 │       ├── shared/
 │       │   ├── ui/                  # kit reutilizable (ver tabla abajo)
-│       │   ├── pipes/time-ago.ts
-│       │   └── util/{error-message,date,tab-ref}.ts
+│       │   └── util/{error-message,tab-ref}.ts
 │       ├── catalog/                 # Ejercicios y Canciones (misma feature, dos vistas)
 │       │   ├── catalog.nav.ts · exercises.routes.ts · songs.routes.ts · index.ts
 │       │   ├── models/tab-entry.ts           # TabEntry, Category
@@ -250,6 +249,7 @@ El reproductor usa `data: { immersive: true }` como el tablero en workbench: anc
 - alphaTab **no se empaqueta**: se carga como script clásico desde `alphatab/alphaTab.min.js` (`alphatab-loader.ts`).
   Crea sus workers y el worklet de audio a partir de la URL de su propio script y un bundler la rompe.
   `scripts/prepare-alphatab.mjs` copia el script (con un parche de maquetación para que las indicaciones no se monten) a `public/alphatab/` y `angular.json` copia la fuente Bravura y el soundfont desde `node_modules` (nada de CDN).
+  alphaTab va con versión exacta en `package.json`: en CI (`CI=1`) el script falla si algún parche no se aplica, así que actualizarlo es un cambio deliberado.
 - `ScoreView` solo aporta el contenedor del DOM; `PlayerStore` guarda velocidad, loop, metrónomo, volumen y estado de
   pistas con signals.
 - Preferencias persistidas (`guitar.player-prefs`): volumen, metrónomo y cuenta previa.

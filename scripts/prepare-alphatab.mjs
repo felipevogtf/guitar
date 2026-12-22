@@ -48,3 +48,6 @@ for (const { name, pattern, replacement } of patches) {
 mkdirSync(dirname(TARGET), { recursive: true });
 writeFileSync(TARGET, code);
 console.log(`[alphatab] ${applied}/${patches.length} parches aplicados → public/alphatab/alphaTab.min.js`);
+
+// En CI no se publica sin el parche: obliga a revisarlo al actualizar alphaTab.
+if (process.env.CI && applied < patches.length) process.exit(1);

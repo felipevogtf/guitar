@@ -16,6 +16,7 @@ export class LocalTabsStore {
   private readonly loadingState = signal(false);
   private readonly loadedState = signal(false);
   private readonly errorState = signal<string | null>(null);
+  private pending?: Promise<void>;
 
   readonly loading = this.loadingState.asReadonly();
   readonly loaded = this.loadedState.asReadonly();
@@ -24,9 +25,15 @@ export class LocalTabsStore {
     [...this.items()].sort((a, b) => collator.compare(a.name, b.name)),
   );
 
-  async load(force = false): Promise<void> {
-    if (this.loadingState() || (this.loadedState() && !force)) return;
+  /** Carga la biblioteca una vez. Si ya hay una carga en curso, devuelve esa misma promesa. */
+  load(force = false): Promise<void> {
+    if (this.pending) return this.pending;
+    if (this.loadedState() && !force) return Promise.resolve();
+    this.pending = this.fetch().finally(() => (this.pending = undefined));
+    return this.pending;
+  }
 
+  private async fetch(): Promise<void> {
     this.loadingState.set(true);
     this.errorState.set(null);
     try {
