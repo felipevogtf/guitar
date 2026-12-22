@@ -62,6 +62,9 @@ const PLAYING = 1;
 /** Espera tras el último cambio de tamaño antes de reescalar (re-renderizar es caro). */
 const RESIZE_DEBOUNCE_MS = 200;
 
+/** El clic de alphaTab dura ~20 ms: con volumen 1 la guitarra lo tapa; con 3 se oye y la mezcla no satura. */
+const CLICK_VOLUME = 3;
+
 /**
  * Envuelve a alphaTab (render de la tablatura, síntesis de audio y transporte) y expone su estado
  * como signals. Es el único código de la app que conoce a alphaTab. Se provee por página, así cada
@@ -166,11 +169,11 @@ export class AlphaTabService {
   }
 
   setMetronome(on: boolean): void {
-    if (this.api) this.api.metronomeVolume = on ? 1 : 0;
+    if (this.api) this.api.metronomeVolume = on ? CLICK_VOLUME : 0;
   }
 
   setCountIn(on: boolean): void {
-    if (this.api) this.api.countInVolume = on ? 1 : 0;
+    if (this.api) this.api.countInVolume = on ? CLICK_VOLUME : 0;
   }
 
   setLooping(on: boolean): void {
