@@ -1,0 +1,41 @@
+<div class="page">
+  <app-page-header
+    heading="Mis tabs"
+    subtitle="Sube tus archivos de Guitar Pro y tócalos aquí. Se guardan solo en este navegador."
+  />
+
+  <app-file-dropzone [accept]="accept" (filesSelected)="upload($event)">
+    .gp, .gp3, .gp4, .gp5 o .gpx · no se envían a ningún servidor
+  </app-file-dropzone>
+
+  <section class="library" aria-labelledby="library-title">
+    <h2 id="library-title">Tu biblioteca</h2>
+
+    @if (store.loading()) {
+      <div class="stack" aria-busy="true">
+        <app-skeleton height="3.5rem" />
+        <app-skeleton height="3.5rem" />
+      </div>
+    } @else if (store.error(); as error) {
+      <app-alert tone="danger" heading="No se pudo abrir tu biblioteca">
+        {{ error }}
+        <button app-button variant="secondary" size="sm" type="button" (click)="store.load(true)">
+          Reintentar
+        </button>
+      </app-alert>
+    } @else if (store.tabs().length === 0) {
+      <app-empty-state icon="upload" heading="Aún no has subido tabs">
+        Arrastra un archivo a la zona de arriba para empezar.
+      </app-empty-state>
+    } @else {
+      <ul class="list">
+        @for (tab of store.tabs(); track tab.id) {
+          <li><app-local-tab-item [tab]="tab" (removed)="remove(tab)" /></li>
+        }
+      </ul>
+      <p class="note">
+        Si borras los datos del navegador, estas tabs se pierden: conserva los archivos originales.
+      </p>
+    }
+  </section>
+</div>

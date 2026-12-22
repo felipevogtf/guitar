@@ -1,0 +1,61 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { errorMessage } from '@shared/util/error-message';
+import { filterEntries } from '../domain/filter-entries';
+import { groupByCategory } from '../domain/group-by-category';
+import { Catalog, TabEntry } from '../models/tab-entry';
+import { CatalogApi } from './catalog.api';
+
+const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+
+@Injectable({ providedIn: 'root' })
+export class CatalogStore {
+  private readonly api = inject(CatalogApi);
+
+  private readonly data = signal<Catalog>({ categories: [], entries: [] });
+  private readonly loadingState = signal(false);
+  private readonly loadedState = signal(false);
+  private readonly errorState = signal<string | null>(null);
+
+  readonly loading = this.loadingState.asReadonly();
+  readonly loaded = this.loadedState.asReadonly();
+  readonly error = this.errorState.asReadonly();
+
+  /** Texto del buscador (compartido por las páginas de ejercicios y canciones). */
+  readonly query = signal('');
+
+  readonly exercises = computed(() => this.data().entries.filter((e) => e.kind === 'exercise'));
+  readonly songs = computed(() =>
+    this.data()
+      .entries.filter((e) => e.kind === 'song')
+      .sort((a, b) => collator.compare(a.title, b.title)),
+  );
+
+  readonly exerciseGroups = computed(() =>
+    groupByCategory(filterEntries(this.exercises(), this.query()), this.data().categories),
+  );
+  readonly filteredSongs = computed(() => filterEntries(this.songs(), this.query()));
+
+  async load(force = false): Promise<void> {
+    if (this.loadingState() || (this.loadedState() && !force)) return;
+
+    this.loadingState.set(true);
+    this.errorState.set(null);
+    try {
+      this.data.set(await firstValueFrom(this.api.list()));
+      this.loadedState.set(true);
+    } catch (error) {
+      this.errorState.set(errorMessage(error));
+    } finally {
+      this.loadingState.set(false);
+    }
+  }
+
+  find(id: string): TabEntry | undefined {
+    return this.data().entries.find((entry) => entry.id === id);
+  }
+
+  fetchFile(entry: TabEntry): Promise<ArrayBuffer> {
+    return this.api.fetchFile(entry);
+  }
+}

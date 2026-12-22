@@ -1,0 +1,19 @@
+// alphaTab inserta su propio DOM (cursor, selección, nota que suena): los estilos encapsulados
+// de los componentes no lo alcanzan, así que van aquí, con los tokens de la suite.
+.at-cursor-bar {
+  background: var(--tone-neutral-bg);
+}
+
+.at-selection div {
+  background: var(--tone-info-bg);
+}
+
+.at-cursor-beat {
+  width: 3px;
+  background: var(--primary);
+}
+
+.at-highlight * {
+  fill: var(--danger);
+  stroke: var(--danger);
+}

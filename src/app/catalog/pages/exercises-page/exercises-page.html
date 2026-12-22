@@ -1,0 +1,50 @@
+<div class="page">
+  <app-page-header
+    heading="Ejercicios"
+    subtitle="Elige uno y practica a tu ritmo: velocidad, loop y metrónomo en el reproductor"
+  />
+
+  @if (catalog.loading()) {
+    <div class="stack" aria-busy="true">
+      <app-skeleton height="3rem" />
+      <app-skeleton height="3rem" />
+      <app-skeleton height="3rem" />
+    </div>
+  } @else if (catalog.error(); as error) {
+    <app-alert tone="danger" heading="No se pudo cargar el catálogo">
+      {{ error }}
+      <button app-button variant="secondary" size="sm" type="button" (click)="catalog.load(true)">
+        Reintentar
+      </button>
+    </app-alert>
+  } @else if (catalog.exercises().length === 0) {
+    <app-empty-state icon="inbox" heading="Todavía no hay ejercicios">
+      Copia archivos .gp5 en <code>public/tabs/exercises/&lt;categoría&gt;/</code> y se agrupan
+      solos por carpeta. También puedes subir los tuyos en "Mis tabs".
+    </app-empty-state>
+  } @else {
+    <div class="toolbar">
+      <app-text-input
+        inputId="exercise-search"
+        type="search"
+        placeholder="Buscar ejercicio…"
+        [ngModel]="catalog.query()"
+        (ngModelChange)="catalog.query.set($event)"
+      />
+    </div>
+
+    @for (group of catalog.exerciseGroups(); track group.category.id) {
+      <app-category-section [heading]="group.category.label" [count]="group.entries.length">
+        @for (entry of group.entries; track entry.id) {
+          <li>
+            <app-tab-list-item [entry]="entry" />
+          </li>
+        }
+      </app-category-section>
+    } @empty {
+      <app-empty-state icon="search" heading="Sin resultados">
+        Ningún ejercicio coincide con "{{ catalog.query() }}".
+      </app-empty-state>
+    }
+  }
+</div>

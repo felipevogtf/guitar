@@ -1,0 +1,4 @@
+{
+  "alternate-picking": { "label": "Alternate picking", "order": 1 },
+  "sweep-picking": { "label": "Sweep picking", "order": 2 }
+}

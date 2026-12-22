@@ -1,0 +1,60 @@
+<div class="stage">
+  <app-score-view [heading]="player.title() || 'Cargando…'" />
+
+  @if (loadError() ?? player.error(); as message) {
+    <div class="overlay">
+      <app-alert tone="danger" heading="No se pudo abrir la tab">
+        {{ message }}
+        <button app-button variant="secondary" size="sm" type="button" (click)="back()">
+          Volver
+        </button>
+      </app-alert>
+    </div>
+  } @else if (!loadError() && player.status() !== 'ready') {
+    <div class="overlay" role="status">
+      <app-spinner size="1.5rem" />
+      Cargando tab…
+    </div>
+  }
+</div>
+
+<button type="button" class="back" (click)="back()">
+  <app-icon name="arrow-left" size="1.1rem" />
+  Volver
+</button>
+
+<section class="dock" aria-label="Controles de práctica">
+  @if (player.tracks().length > 1) {
+    <button
+      type="button"
+      class="dock__handle"
+      [attr.aria-expanded]="tracksOpen()"
+      aria-controls="player-tracks"
+      [attr.aria-label]="tracksOpen() ? 'Cerrar pistas' : 'Abrir pistas'"
+      (click)="tracksOpen.set(!tracksOpen())"
+    >
+      <app-icon name="chevron-up" size="1.1rem" />
+    </button>
+
+    @if (tracksOpen()) {
+      <div class="tracks-panel" id="player-tracks">
+        <app-track-picker />
+      </div>
+    }
+  }
+
+  <div class="dock__progress"><app-progress-bar /></div>
+
+  <div class="dock__row">
+    <div class="dock__transport">
+      <app-play-button />
+      <app-transport-bar />
+    </div>
+    <span class="sep" aria-hidden="true"></span>
+    <app-speed-control />
+    <span class="sep" aria-hidden="true"></span>
+    <app-practice-toggles />
+    <span class="sep" aria-hidden="true"></span>
+    <app-volume-control class="vol" />
+  </div>
+</section>
