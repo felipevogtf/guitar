@@ -5,10 +5,13 @@
 //   public/categories.json (opcional)                  → { "<carpeta>": { "label": "Nombre", "order": 1 } }
 //
 // Para agregar contenido solo hay que copiar el archivo en su carpeta: no hay rutas que mantener.
+// El título (solo si es único en su carpeta) y el tempo se leen del propio archivo Guitar Pro;
+// el nombre del archivo es el título de respaldo.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { importer } from '@coderline/alphatab';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
@@ -32,6 +35,32 @@ function subdirectories(dir) {
     .filter((item) => item.isDirectory() && !item.name.startsWith('.'))
     .map((item) => item.name)
     .sort(collator.compare);
+}
+
+/**
+ * Lee título y tempo de cada archivo de la carpeta. Si un archivo no se puede leer, se avisa y se
+ * usa el título del nombre, sin tempo. El título del archivo solo vale si no se repite en la carpeta.
+ */
+function readTabs(dir) {
+  const tabs = tabFiles(dir).map((fileName) => {
+    try {
+      const score = importer.ScoreLoader.loadScoreFromBytes(
+        new Uint8Array(readFileSync(join(dir, fileName))),
+      );
+      const bpm = Math.round(score.tempo);
+      return { fileName, scoreTitle: score.title.trim(), bpm: bpm > 0 ? bpm : undefined };
+    } catch (error) {
+      console.warn(`[catalog] No se pudo leer ${fileName}: ${error.message ?? error}`);
+      return { fileName, scoreTitle: '', bpm: undefined };
+    }
+  });
+  const counts = new Map();
+  for (const { scoreTitle } of tabs) counts.set(scoreTitle, (counts.get(scoreTitle) ?? 0) + 1);
+  return tabs.map(({ fileName, bpm, scoreTitle }) => ({
+    fileName,
+    bpm,
+    title: scoreTitle && counts.get(scoreTitle) === 1 ? scoreTitle : titleFromFile(fileName),
+  }));
 }
 
 /** `arpegio-am_3-cuerdas.gp5` → "Arpegio am 3 cuerdas". */
@@ -67,12 +96,13 @@ const entries = [];
 const usedCategories = new Set();
 
 for (const category of subdirectories(join(TABS, 'exercises'))) {
-  for (const fileName of tabFiles(join(TABS, 'exercises', category))) {
+  for (const { fileName, title, bpm } of readTabs(join(TABS, 'exercises', category))) {
     const file = toPublicPath(join(TABS, 'exercises', category, fileName));
     entries.push({
       id: entryId(file.replace(/^tabs\//, '')),
       kind: 'exercise',
-      title: titleFromFile(fileName),
+      title,
+      ...(bpm && { bpm }),
       category,
       file,
     });
@@ -80,12 +110,13 @@ for (const category of subdirectories(join(TABS, 'exercises'))) {
   }
 }
 
-for (const fileName of tabFiles(join(TABS, 'songs'))) {
+for (const { fileName, title, bpm } of readTabs(join(TABS, 'songs'))) {
   const file = toPublicPath(join(TABS, 'songs', fileName));
   entries.push({
     id: entryId(file.replace(/^tabs\//, '')),
     kind: 'song',
-    title: titleFromFile(fileName),
+    title,
+    ...(bpm && { bpm }),
     file,
   });
 }
@@ -100,10 +131,13 @@ const categories = [...usedCategories]
   .sort((a, b) => a.order - b.order || collator.compare(a.label, b.label))
   .map(({ id, label }) => ({ id, label }));
 
-writeFileSync(join(PUBLIC, 'catalog.json'), JSON.stringify({ categories, entries }, null, 2) + '\n');
+writeFileSync(
+  join(PUBLIC, 'catalog.json'),
+  JSON.stringify({ categories, entries }, null, 2) + '\n',
+);
 
 const exercises = entries.filter((entry) => entry.kind === 'exercise').length;
 console.log(
   `[catalog] ${exercises} ejercicios en ${categories.length} categorías, ` +
-    `${entries.length - exercises} canciones → public/catalog.json`,
+    `${entries.length - exercises} canciones (${entries.filter((e) => e.bpm).length} con bpm) → public/catalog.json`,
 );

@@ -5,6 +5,8 @@ export interface TabEntry {
   id: string;
   kind: TabKind;
   title: string;
+  /** Tempo leído del archivo Guitar Pro, si lo tiene. */
+  bpm?: number;
   /** Id de la carpeta (`sweep-picking`…). Solo en ejercicios. */
   category?: string;
   /** Ruta del archivo relativa a la raíz de la app, ej. `tabs/exercises/legato/trinos.gp5`. */

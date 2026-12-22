@@ -38,8 +38,10 @@ public/tabs/
     └── mi-cancion.gp5
 ```
 
-`npm run catalog` (se ejecuta solo antes de `start` y `build`) genera `public/catalog.json`. El título sale del
-nombre del archivo (`arpegio-am-5-cuerdas` → "Arpegio am 5 cuerdas").
+`npm run catalog` (se ejecuta solo antes de `start` y `build`) genera `public/catalog.json`. El título y el tempo
+(se muestra como "100 bpm") se leen del propio archivo Guitar Pro; el título solo si no se repite en su carpeta. Si
+el archivo no tiene título útil (o no se puede leer), se usa el nombre del archivo (`arpegio-am-5-cuerdas` →
+"Arpegio am 5 cuerdas").
 
 Para darle nombre y orden a las categorías, crea `public/categories.json` (opcional):
 
