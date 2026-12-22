@@ -217,9 +217,13 @@ export class AlphaTabService {
     try {
       const lock = await navigator.wakeLock?.request('screen');
       if (!lock) return;
+      // Mientras llegaba el pedido se pausó, se salió de la página o ya hay otro: este sobra.
+      if (this.destroyed || !this.playing() || this.wakeLock) {
+        void lock.release().catch(() => undefined);
+        return;
+      }
       lock.addEventListener('release', () => this.wakeLock === lock && (this.wakeLock = null));
       this.wakeLock = lock;
-      if (!this.playing()) this.unlockScreen();
     } catch {
       // Sin soporte o permiso denegado: la pantalla se apaga como siempre.
     }

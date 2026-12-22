@@ -75,6 +75,11 @@ export class PlayerPage {
   protected readonly prev = signal<TabRef | undefined>(undefined);
   protected readonly next = signal<TabRef | undefined>(undefined);
   private readonly backLink = signal('/');
+  /**
+   * Se mira una sola vez, al entrar: anterior/siguiente reutilizan la página con `replaceUrl` y no
+   * cuentan como historial propio. Con un enlace directo no hay navegación previa dentro de la app.
+   */
+  private readonly hasAppHistory = this.router.currentNavigation()?.previousNavigation != null;
 
   /** Evita que una tab lenta de cargar pise a otra abierta después. */
   private openToken = 0;
@@ -88,9 +93,8 @@ export class PlayerPage {
   }
 
   protected back(): void {
-    // Con un enlace directo no hay historial dentro de la app: se va a la lista de la tab.
-    if (this.router.lastSuccessfulNavigation()?.previousNavigation) this.location.back();
-    else void this.router.navigateByUrl(this.backLink());
+    if (this.hasAppHistory) this.location.back();
+    else void this.router.navigateByUrl(this.backLink(), { replaceUrl: true });
   }
 
   protected goPrev(): void {
@@ -112,7 +116,10 @@ export class PlayerPage {
    * botón o un deslizador.
    */
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey || this.isTyping(event)) return;
+    // AltGr llega como Ctrl+Alt en Windows: con él se escriben `[` y `]` en el teclado español.
+    const altGr = event.ctrlKey && event.altKey;
+    if ((!altGr && (event.ctrlKey || event.altKey)) || event.metaKey || this.isTyping(event))
+      return;
 
     if (this.runShortcut(event.key)) event.preventDefault();
   }

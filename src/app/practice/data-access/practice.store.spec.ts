@@ -122,4 +122,18 @@ describe('PracticeStore', () => {
     expect(next.favorites()).toEqual([]);
     expect(next.streak()).toBe(0);
   });
+
+  it('descarta registros dañados y campos que no son números', () => {
+    localStorage.setItem(
+      'guitar.practice',
+      '{"tabs":{"catalog:x":null,"catalog:a":{"totalMs":"60000","maxSpeed":90,"favorite":true}}}',
+    );
+    TestBed.resetTestingModule();
+    const next = TestBed.inject(PracticeStore);
+
+    expect(next.favorites()).toEqual(['catalog:a']);
+    expect(next.get(a)).toMatchObject({ maxSpeed: 90, totalMs: undefined });
+    next.record(a, 5000, 80);
+    expect(next.get(a)?.totalMs).toBe(5000);
+  });
 });

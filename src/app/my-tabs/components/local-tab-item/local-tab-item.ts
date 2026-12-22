@@ -17,9 +17,9 @@ import { LocalTabMeta } from '../../models/local-tab';
         trailing
         app-icon-button
         type="button"
-        [label]="favorite() ? 'Quitar de favoritos' : 'Marcar como favorito'"
+        [label]="'Favorita: ' + tab().name"
         [attr.aria-pressed]="favorite()"
-        [style.color]="favorite() ? 'var(--warning)' : null"
+        [style.color]="favorite() ? 'var(--tone-warning-fg)' : null"
         (click)="practice.toggleFavorite(ref())"
       >
         <app-icon name="star" [filled]="favorite()" />

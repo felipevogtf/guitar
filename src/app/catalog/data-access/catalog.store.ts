@@ -72,7 +72,12 @@ export class CatalogStore {
   /** Tab anterior y siguiente en el orden en que las lista la app (mismo tipo y categoría). */
   neighbors(id: string): { prev?: TabEntry; next?: TabEntry } {
     const entry = this.find(id);
-    return neighbors(entry?.kind === 'song' ? this.songs() : this.exercises(), id);
+    // El mismo orden que la lista: categorías en su orden y, dentro, por título.
+    const ordered =
+      entry?.kind === 'song'
+        ? this.songs()
+        : groupByCategory(this.exercises(), this.data().categories).flatMap((g) => g.entries);
+    return neighbors(ordered, id);
   }
 
   fetchFile(entry: TabEntry): Promise<ArrayBuffer> {

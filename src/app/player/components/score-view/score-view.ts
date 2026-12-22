@@ -34,6 +34,8 @@ import { AlphaTabService } from '../../data-access/alphatab.service';
     .scroll {
       height: 100%;
       overflow: auto;
+      // La barra de scroll no cambia el ancho: así reescalar la tab no puede entrar en bucle.
+      scrollbar-gutter: stable;
       padding: var(--score-pad-top, var(--space-3)) var(--space-4)
         var(--score-pad-bottom, var(--space-3));
       overscroll-behavior: contain;

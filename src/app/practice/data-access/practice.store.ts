@@ -11,10 +11,33 @@ const MAX_DAYS = 400;
 /** Menos de esto no cuenta como práctica (un toque accidental al play). */
 const MIN_PRACTICE_MS = 1000;
 
+const num = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
+/** Lo guardado puede venir de otra versión o estar dañado: solo se conservan campos válidos. */
+function cleanRecord(value: unknown): PracticeRecord | null {
+  if (!value || typeof value !== 'object') return null;
+  const r = value as Record<string, unknown>;
+  return {
+    lastPlayedAt: num(r['lastPlayedAt']),
+    totalMs: num(r['totalMs']),
+    maxSpeed: num(r['maxSpeed']),
+    lastSpeed: num(r['lastSpeed']),
+    favorite: r['favorite'] === true || undefined,
+  };
+}
+
 function load(): PracticeData {
   const stored = readJson<Partial<PracticeData> | null>(STORAGE_KEY, null);
+  const tabs: Record<string, PracticeRecord> = {};
+  if (stored?.tabs && typeof stored.tabs === 'object') {
+    for (const [key, value] of Object.entries(stored.tabs)) {
+      const record = cleanRecord(value);
+      if (record) tabs[key] = record;
+    }
+  }
   return {
-    tabs: stored?.tabs && typeof stored.tabs === 'object' ? stored.tabs : {},
+    tabs,
     days: Array.isArray(stored?.days) ? stored.days.filter((d) => typeof d === 'string') : [],
   };
 }
