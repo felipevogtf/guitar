@@ -18,10 +18,32 @@
   }
 </div>
 
-<button type="button" class="back" (click)="back()">
-  <app-icon name="arrow-left" size="1.1rem" />
-  Volver
-</button>
+<div class="topbar">
+  <button type="button" class="pill back" (click)="back()">
+    <app-icon name="arrow-left" size="1.1rem" />
+    Volver
+  </button>
+  <button
+    type="button"
+    class="pill pill--icon"
+    aria-label="Tab anterior"
+    [disabled]="!prev()"
+    (click)="goPrev()"
+  >
+    <app-icon name="chevron-left" size="1.1rem" />
+  </button>
+  <button
+    type="button"
+    class="pill pill--icon"
+    aria-label="Tab siguiente"
+    [disabled]="!next()"
+    (click)="goNext()"
+  >
+    <app-icon name="chevron-right" size="1.1rem" />
+  </button>
+</div>
+
+<app-shortcuts-help [(open)]="helpOpen" />
 
 <section class="dock" aria-label="Controles de práctica">
   @if (player.tracks().length > 1) {
@@ -56,5 +78,14 @@
     <app-practice-toggles />
     <span class="sep" aria-hidden="true"></span>
     <app-volume-control class="vol" />
+    <button
+      type="button"
+      class="help"
+      aria-label="Atajos de teclado"
+      aria-haspopup="dialog"
+      (click)="helpOpen.set(true)"
+    >
+      ?
+    </button>
   </div>
 </section>

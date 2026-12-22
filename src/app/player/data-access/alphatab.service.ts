@@ -1,8 +1,9 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject, signal } from '@angular/core';
 import type { AlphaTabApi } from '@coderline/alphatab';
 import { errorMessage } from '@shared/util/error-message';
 import { PlayerStatus, TrackInfo } from '../models/player';
+import { scoreScale } from '../domain/score-scale';
 import { AlphaTabLib, loadAlphaTab, scriptUrl } from './alphatab-loader';
 
 type Score = NonNullable<AlphaTabApi['score']>;
@@ -58,6 +59,9 @@ const EFFECT_FONT = '600 13px Arial, Helvetica, sans-serif';
 /** `PlayerState.Playing` de alphaTab. */
 const PLAYING = 1;
 
+/** Espera tras el último cambio de tamaño antes de reescalar (re-renderizar es caro). */
+const RESIZE_DEBOUNCE_MS = 200;
+
 /**
  * Envuelve a alphaTab (render de la tablatura, síntesis de audio y transporte) y expone su estado
  * como signals. Es el único código de la app que conoce a alphaTab. Se provee por página, así cada
@@ -71,6 +75,9 @@ export class AlphaTabService {
   private score: Score | null = null;
   private destroyed = false;
   private pendingData: Uint8Array | null = null;
+  private resizeObserver: ResizeObserver | null = null;
+  private resizeTimer?: ReturnType<typeof setTimeout>;
+  private wakeLock: WakeLockSentinel | null = null;
 
   readonly status = signal<PlayerStatus>('idle');
   readonly error = signal<string | null>(null);
@@ -85,6 +92,8 @@ export class AlphaTabService {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.destroy());
+    // Mientras suena la tab la pantalla no se apaga.
+    effect(() => void (this.playing() ? this.lockScreen() : this.unlockScreen()));
   }
 
   /** Crea el motor sobre los elementos de la vista. `scrollElement` es el que hace scroll al seguir la reproducción. */
@@ -103,6 +112,7 @@ export class AlphaTabService {
 
     try {
       this.api = this.create(lib, host, scrollElement);
+      this.watchWidth(host);
     } catch (error) {
       this.fail(error);
       return;
@@ -185,8 +195,46 @@ export class AlphaTabService {
     if (track) this.api?.changeTrackVolume([track], percent / 100);
   }
 
+  /** Adapta la escala de la tablatura al ancho del contenedor (móvil vs. escritorio). */
+  private watchWidth(host: HTMLElement): void {
+    this.resizeObserver = new ResizeObserver(() => {
+      clearTimeout(this.resizeTimer);
+      this.resizeTimer = setTimeout(() => {
+        const settings = this.api?.settings.display;
+        const scale = scoreScale(host.clientWidth);
+        if (!this.api || !settings || settings.scale === scale) return;
+        settings.scale = scale;
+        this.api.updateSettings();
+        this.api.render();
+      }, RESIZE_DEBOUNCE_MS);
+    });
+    this.resizeObserver.observe(host);
+  }
+
+  // shortcut: no se vuelve a pedir si el navegador lo suelta al ocultar la pestaña; se pide al dar play de nuevo.
+  private async lockScreen(): Promise<void> {
+    if (this.wakeLock) return;
+    try {
+      const lock = await navigator.wakeLock?.request('screen');
+      if (!lock) return;
+      lock.addEventListener('release', () => this.wakeLock === lock && (this.wakeLock = null));
+      this.wakeLock = lock;
+      if (!this.playing()) this.unlockScreen();
+    } catch {
+      // Sin soporte o permiso denegado: la pantalla se apaga como siempre.
+    }
+  }
+
+  private unlockScreen(): void {
+    void this.wakeLock?.release().catch(() => undefined);
+    this.wakeLock = null;
+  }
+
   private destroy(): void {
     this.destroyed = true;
+    clearTimeout(this.resizeTimer);
+    this.resizeObserver?.disconnect();
+    this.unlockScreen();
     this.api?.destroy();
     this.api = null;
     this.score = null;
@@ -218,7 +266,7 @@ export class AlphaTabService {
         // Cada pentagrama decide cómo se dibuja (ver `showTabOnly`): tablatura para las pistas con
         // cuerdas y partitura para las demás (batería, voces…), que no tienen tablatura.
         staveProfile: lib.StaveProfile.Default,
-        scale: 1.1,
+        scale: scoreScale(host.clientWidth),
         resources: {
           staffLineColor: '#c9c9c9',
           barSeparatorColor: '#a8a8a8',

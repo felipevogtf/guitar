@@ -17,14 +17,20 @@
   --score-pad-bottom: 120px;
 }
 
-// --- Botón volver flotante ---
-.back {
+// --- Barra flotante: volver y tab anterior / siguiente ---
+.topbar {
   position: absolute;
   top: 12px;
   left: 12px;
   z-index: 20;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
   min-height: 38px;
   padding: 0 var(--space-4);
@@ -37,8 +43,35 @@
   cursor: pointer;
   transition: border-color 0.15s;
 
+  &:hover:not(:disabled) {
+    border-color: var(--primary);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.pill--icon {
+  width: 38px;
+  padding: 0;
+}
+
+.help {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+
   &:hover {
     border-color: var(--primary);
+    color: var(--primary);
   }
 }
 
@@ -164,7 +197,7 @@
 
 @media (max-width: 820px) {
   .stage {
-    --score-pad-bottom: 190px;
+    --score-pad-bottom: 150px;
   }
 
   .dock {
@@ -172,8 +205,13 @@
   }
 
   .dock__row {
-    gap: 8px 16px;
-    padding-inline: var(--space-3);
+    gap: 4px 12px;
+    padding: 10px var(--space-3) 8px;
+  }
+
+  // En móvil no hay teclado: la ayuda de atajos no hace falta.
+  .help {
+    display: none;
   }
 
   // En móvil los atajos de velocidad bastan y el volumen es el del dispositivo.

@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { errorMessage } from '@shared/util/error-message';
 import { filterEntries } from '../domain/filter-entries';
 import { groupByCategory } from '../domain/group-by-category';
+import { neighbors } from '../domain/neighbors';
 import { Catalog, TabEntry } from '../models/tab-entry';
 import { CatalogApi } from './catalog.api';
 
@@ -66,6 +67,12 @@ export class CatalogStore {
 
   find(id: string): TabEntry | undefined {
     return this.data().entries.find((entry) => entry.id === id);
+  }
+
+  /** Tab anterior y siguiente en el orden en que las lista la app (mismo tipo y categoría). */
+  neighbors(id: string): { prev?: TabEntry; next?: TabEntry } {
+    const entry = this.find(id);
+    return neighbors(entry?.kind === 'song' ? this.songs() : this.exercises(), id);
   }
 
   fetchFile(entry: TabEntry): Promise<ArrayBuffer> {

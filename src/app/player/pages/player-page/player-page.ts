@@ -9,15 +9,17 @@ import {
   untracked,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { Alert } from '@shared/ui/alert/alert';
 import { Button } from '@shared/ui/button/button';
 import { Icon } from '@shared/ui/icon/icon';
 import { Spinner } from '@shared/ui/spinner/spinner';
 import { errorMessage } from '@shared/util/error-message';
-import { TabRef, isTabSource } from '@shared/util/tab-ref';
+import { TabRef, isTabSource, playerLink } from '@shared/util/tab-ref';
 import { PlayButton } from '../../components/play-button/play-button';
 import { ProgressBar } from '../../components/progress-bar/progress-bar';
 import { PracticeToggles } from '../../components/practice-toggles/practice-toggles';
+import { ShortcutsHelp } from '../../components/shortcuts-help/shortcuts-help';
 import { ScoreView } from '../../components/score-view/score-view';
 import { SpeedControl } from '../../components/speed-control/speed-control';
 import { TrackPicker } from '../../components/track-picker/track-picker';
@@ -41,6 +43,7 @@ const VOLUME_STEP = 5;
     PracticeToggles,
     ProgressBar,
     ScoreView,
+    ShortcutsHelp,
     SpeedControl,
     TrackPicker,
     TransportBar,
@@ -61,11 +64,17 @@ export class PlayerPage {
   protected readonly player = inject(PlayerStore);
   private readonly resolver = inject(TabSourceResolver);
   private readonly location = inject(Location);
+  private readonly router = inject(Router);
   private readonly pageTitle = inject(Title);
 
   protected readonly loadError = signal<string | null>(null);
   /** Ventana con las pistas (ver, silenciar y volumen de cada una). */
   protected readonly tracksOpen = signal(false);
+
+  protected readonly helpOpen = signal(false);
+  protected readonly prev = signal<TabRef | undefined>(undefined);
+  protected readonly next = signal<TabRef | undefined>(undefined);
+  private readonly backLink = signal('/');
 
   /** Evita que una tab lenta de cargar pise a otra abierta después. */
   private openToken = 0;
@@ -79,12 +88,27 @@ export class PlayerPage {
   }
 
   protected back(): void {
-    this.location.back();
+    // Con un enlace directo no hay historial dentro de la app: se va a la lista de la tab.
+    if (this.router.lastSuccessfulNavigation()?.previousNavigation) this.location.back();
+    else void this.router.navigateByUrl(this.backLink());
+  }
+
+  protected goPrev(): void {
+    this.go(this.prev());
+  }
+
+  protected goNext(): void {
+    this.go(this.next());
+  }
+
+  private go(ref: TabRef | undefined): void {
+    // `replaceUrl`: recorrer tabs vecinas no llena el historial y «Volver» sale de la serie.
+    if (ref) void this.router.navigate(playerLink(ref), { replaceUrl: true });
   }
 
   /**
    * Atajos: espacio = reproducir/pausar, ←/→ = tempo de 1 en 1 bpm, ↑/↓ = volumen, M = silencio,
-   * -/+ = velocidad de 5 en 5 %, L = loop, Esc = cerrar las pistas. Valen aunque el foco esté en un
+   * -/+ = velocidad de 5 en 5 %, L = loop, [/] = tab anterior/siguiente, ? = ayuda, Esc = cerrar. Valen aunque el foco esté en un
    * botón o un deslizador.
    */
   protected onKeydown(event: KeyboardEvent): void {
@@ -130,8 +154,18 @@ export class PlayerPage {
       case 'L':
         this.player.loop.update((on) => !on);
         return true;
+      case '[':
+        this.goPrev();
+        return true;
+      case ']':
+        this.goNext();
+        return true;
+      case '?':
+        this.helpOpen.update((on) => !on);
+        return true;
       case 'Escape':
         this.tracksOpen.set(false);
+        this.helpOpen.set(false);
         return false;
       default:
         return false;
@@ -159,6 +193,9 @@ export class PlayerPage {
     try {
       const tab = await this.resolver.resolve(ref);
       if (token !== this.openToken) return;
+      this.backLink.set(tab.back);
+      this.prev.set(tab.prev);
+      this.next.set(tab.next);
       this.pageTitle.setTitle(`${tab.title} · Guitar`);
       this.player.open(tab.title, tab.data);
     } catch (error) {
