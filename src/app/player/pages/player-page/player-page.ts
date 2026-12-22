@@ -197,7 +197,7 @@ export class PlayerPage {
       this.prev.set(tab.prev);
       this.next.set(tab.next);
       this.pageTitle.setTitle(`${tab.title} · Guitar`);
-      this.player.open(tab.title, tab.data);
+      this.player.open(tab.title, tab.data, ref);
     } catch (error) {
       if (token === this.openToken) this.loadError.set(errorMessage(error));
     }

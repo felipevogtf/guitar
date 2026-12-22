@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { PracticeStore } from '@practice/index';
 import { Toast } from '@shared/ui/toast/toast';
 import { errorMessage } from '@shared/util/error-message';
 import { MAX_FILE_BYTES, isSupportedTab, titleFromFileName } from '../domain/file-name';
@@ -11,6 +12,7 @@ const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' })
 export class LocalTabsStore {
   private readonly repository = inject(LocalTabsRepository);
   private readonly toast = inject(Toast);
+  private readonly practice = inject(PracticeStore);
 
   private readonly items = signal<LocalTabMeta[]>([]);
   private readonly loadingState = signal(false);
@@ -88,6 +90,7 @@ export class LocalTabsStore {
     try {
       await this.repository.remove(id);
       this.items.update((list) => list.filter((tab) => tab.id !== id));
+      this.practice.forget({ source: 'local', id });
     } catch (error) {
       this.toast.error(`No se pudo eliminar: ${errorMessage(error)}`);
     }

@@ -19,7 +19,8 @@
       "@shared/*": ["./src/app/shared/*"],
       "@catalog/*": ["./src/app/catalog/*"],
       "@my-tabs/*": ["./src/app/my-tabs/*"],
-      "@player/*": ["./src/app/player/*"]
+      "@player/*": ["./src/app/player/*"],
+      "@practice/*": ["./src/app/practice/*"]
     }
   },
   "angularCompilerOptions": {

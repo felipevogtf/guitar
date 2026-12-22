@@ -1,8 +1,11 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PracticeStore } from '@practice/index';
 import { AlphaTabService } from './alphatab.service';
 import { PlayerStore } from './player.store';
+
+const ref = { source: 'catalog', id: 'legato-1' } as const;
 
 /** Motor falso: expone los mismos signals y registra los comandos, sin alphaTab ni audio. */
 function createFakeEngine() {
@@ -35,6 +38,7 @@ function createFakeEngine() {
 describe('PlayerStore', () => {
   let engine: ReturnType<typeof createFakeEngine>;
   let store: PlayerStore;
+  let practice: PracticeStore;
 
   beforeEach(() => {
     localStorage.clear();
@@ -43,13 +47,14 @@ describe('PlayerStore', () => {
       providers: [PlayerStore, { provide: AlphaTabService, useValue: engine }],
     });
     store = TestBed.inject(PlayerStore);
+    practice = TestBed.inject(PracticeStore);
     TestBed.tick();
   });
 
   it('abre una tab con velocidad 100 % y sin loop', () => {
     store.setSpeed(60);
     store.loop.set(true);
-    store.open('Ejercicio', new ArrayBuffer(8));
+    store.open('Ejercicio', new ArrayBuffer(8), ref);
 
     expect(store.title()).toBe('Ejercicio');
     expect(store.speed()).toBe(100);
@@ -179,5 +184,95 @@ describe('PlayerStore', () => {
     expect(engine.setTrackMuted).toHaveBeenLastCalledWith(1, true);
     store.toggleTrackMuted(1);
     expect(engine.setTrackMuted).toHaveBeenLastCalledWith(1, false);
+  });
+
+  describe('práctica', () => {
+    let now: number;
+
+    beforeEach(() => {
+      now = 1000;
+      vi.spyOn(performance, 'now').mockImplementation(() => now);
+      store.open('Ejercicio', new ArrayBuffer(8), ref);
+    });
+
+    function play(): void {
+      engine.playing.set(true);
+      TestBed.tick();
+    }
+
+    function pause(): void {
+      engine.playing.set(false);
+      TestBed.tick();
+    }
+
+    it('al pausar registra el tiempo tocado y la velocidad', () => {
+      store.setSpeed(80);
+      play();
+      now += 2000;
+      pause();
+
+      expect(practice.get(ref)).toMatchObject({ totalMs: 2000, maxSpeed: 80 });
+    });
+
+    it('registra la velocidad más alta usada mientras sonaba', () => {
+      store.setSpeed(60);
+      play();
+      now += 2000;
+      store.setSpeed(90);
+      TestBed.tick();
+      now += 2000;
+      store.setSpeed(70);
+      TestBed.tick();
+      now += 2000;
+      pause();
+
+      expect(practice.get(ref)).toMatchObject({ totalMs: 6000, maxSpeed: 90 });
+    });
+
+    it('no registra nada si suena menos de 1 s', () => {
+      play();
+      now += 500;
+      pause();
+
+      expect(practice.get(ref)).toBeUndefined();
+    });
+
+    it('al abrir otra tab mientras suena guarda lo tocado en la anterior', () => {
+      store.setSpeed(75);
+      play();
+      now += 3000;
+      store.open('Otro', new ArrayBuffer(8), { source: 'local', id: 'x' });
+      engine.playing.set(false);
+      TestBed.tick();
+
+      expect(practice.get(ref)).toMatchObject({ totalMs: 3000, maxSpeed: 75 });
+      expect(practice.get({ source: 'local', id: 'x' })).toBeUndefined();
+    });
+
+    it('al destruir el reproductor guarda lo que estaba sonando', () => {
+      play();
+      now += 2000;
+      TestBed.resetTestingModule();
+
+      expect(practice.get(ref)?.totalMs).toBe(2000);
+    });
+
+    it('sugiere la velocidad de la última práctica solo si es menor a 100 %', () => {
+      expect(store.suggestedSpeed()).toBeNull();
+
+      practice.record(ref, 5000, 90);
+      expect(store.suggestedSpeed()).toBe(90);
+
+      practice.record(ref, 5000, 100);
+      expect(store.suggestedSpeed()).toBeNull();
+    });
+
+    it('un play breve a 100 % antes de bajar la velocidad no borra la sugerencia', () => {
+      practice.record(ref, 1500, 100);
+      practice.record(ref, 60_000, 85);
+
+      expect(practice.get(ref)?.maxSpeed).toBe(100);
+      expect(store.suggestedSpeed()).toBe(85);
+    });
   });
 });

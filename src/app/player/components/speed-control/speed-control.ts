@@ -51,12 +51,27 @@ import { MAX_SPEED, MIN_SPEED, SPEED_PRESETS } from '../../domain/speed';
       [value]="selectedPreset()"
       (valueChange)="player.setSpeed(+$event)"
     />
+
+    @if (player.suggestedSpeed(); as suggested) {
+      @if (player.speedPercent() === 100) {
+        <button
+          type="button"
+          class="resume"
+          title="La velocidad de tu última práctica en esta tab"
+          (click)="player.setSpeed(suggested)"
+        >
+          Seguir en {{ suggested }} %
+        </button>
+      }
+    }
   `,
   styles: `
     :host {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-4);
+      justify-content: center;
+      gap: var(--space-2) var(--space-4);
     }
 
     .stepper {
@@ -90,6 +105,22 @@ import { MAX_SPEED, MIN_SPEED, SPEED_PRESETS } from '../../domain/speed';
       &:disabled {
         opacity: 0.4;
         cursor: default;
+      }
+    }
+
+    .resume {
+      padding: 2px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: transparent;
+      font: inherit;
+      font-size: 0.75rem;
+      color: var(--primary);
+      white-space: nowrap;
+      cursor: pointer;
+
+      &:hover {
+        border-color: var(--primary);
       }
     }
 

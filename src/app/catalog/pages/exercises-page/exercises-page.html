@@ -33,6 +33,27 @@
       />
     </div>
 
+    @if (!catalog.query()) {
+      @if (favorites().length > 0) {
+        <app-category-section heading="Favoritos" [count]="favorites().length">
+          @for (entry of favorites(); track entry.id) {
+            <li>
+              <app-tab-list-item [entry]="entry" />
+            </li>
+          }
+        </app-category-section>
+      }
+      @if (recent().length > 0) {
+        <app-category-section heading="Recientes" [count]="recent().length">
+          @for (entry of recent(); track entry.id) {
+            <li>
+              <app-tab-list-item [entry]="entry" />
+            </li>
+          }
+        </app-category-section>
+      }
+    }
+
     @for (group of catalog.exerciseGroups(); track group.category.id) {
       <app-category-section [heading]="group.category.label" [count]="group.entries.length">
         @for (entry of group.entries; track entry.id) {

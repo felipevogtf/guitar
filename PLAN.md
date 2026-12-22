@@ -92,7 +92,7 @@ importados desde `styles.scss`. Cada componente tiene su `.scss` con tokens, sin
 ## 5. Estructura de carpetas
 
 Misma organización que `workbench-app`: **módulos por funcionalidad** (`core`, `shared` + una carpeta por feature),
-cada uno con las mismas subcarpetas, y aliases `@core/*`, `@shared/*`, `@catalog/*`, `@my-tabs/*`, `@player/*`.
+cada uno con las mismas subcarpetas, y aliases `@core/*`, `@shared/*`, `@catalog/*`, `@my-tabs/*`, `@player/*`, `@practice/*`.
 
 ```
 guitar/                              # raíz del repo = raíz del proyecto Angular (sin subcarpeta)
@@ -144,6 +144,11 @@ guitar/                              # raíz del repo = raíz del proyecto Angul
 │       │   ├── components/{score-view,progress-bar,transport-bar,speed-control,
 │       │   │               practice-toggles,play-button,volume-control,track-picker}/
 │       │   └── pages/player-page/
+│       └── practice/                # Práctica: favoritos, tiempo, velocidad máxima y racha (localStorage)
+│           ├── index.ts             # PracticeStore, practiceKey, providePracticeStatus (racha en el sidebar)
+│           ├── models/practice.ts
+│           ├── data-access/practice.store.ts     # + .spec.ts
+│           └── domain/{practice-key,streak,format-ago}.ts   # + .spec.ts
 ```
 
 Convenciones (las de workbench):
@@ -199,6 +204,8 @@ export interface LocalTab {
 }
 ```
 
+- `localStorage` `guitar.practice` (módulo `practice`): `{ tabs: Record<"catalog:<id>" | "local:<id>", { lastPlayedAt?, totalMs?, maxSpeed?, favorite? }>, days: string[] }`;
+  `days` son los días locales (`YYYY-MM-DD`) con práctica, hasta 400, y de ahí sale la racha. Todo queda en el navegador.
 - `public/catalog.json` (generado): `{ categories: [{ id, label }], entries: TabEntry[] }`.
 
 ### Cómo se agrupan los ejercicios (sin mantener rutas a mano)
@@ -302,6 +309,6 @@ Un repo de proyecto se sirve en `https://<usuario>.github.io/<repo>/`, así que:
 
 ## 11. Estado
 
-MVP y v2 implementados y verificados: lint, 64 tests y build de producción pasan, y se probó en un navegador real
+MVP y v2 implementados y verificados: lint, 75 tests y build de producción pasan, y se probó en un navegador real
 (carga de tab, audio, velocidad, loop, subida local, recarga directa de rutas, build bajo `/guitar/`).
 Pendiente: subir el repo a GitHub y activar Pages (*Settings → Pages → Source: GitHub Actions*).

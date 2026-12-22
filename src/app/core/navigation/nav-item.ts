@@ -1,4 +1,4 @@
-import { InjectionToken, Provider } from '@angular/core';
+import { InjectionToken, Provider, Signal } from '@angular/core';
 import type { IconName } from '@shared/ui/icon/icons';
 
 export interface NavChild {
@@ -28,6 +28,9 @@ export const NAV_ITEMS = new InjectionToken<NavItem[]>('NAV_ITEMS');
 export function provideNavItem(item: NavItem): Provider {
   return { provide: NAV_ITEMS, useValue: item, multi: true };
 }
+
+/** Texto breve para el pie del sidebar (ej. la racha de días); `null` lo oculta. Lo aporta un módulo. */
+export const NAV_STATUS = new InjectionToken<Signal<string | null>>('NAV_STATUS');
 
 /** `true` si la URL actual está en `path` o debajo de él (ignora query y fragmento). */
 export function isUnder(url: string, path: string): boolean {

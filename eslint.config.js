@@ -51,7 +51,7 @@ module.exports = tseslint.config(
         {
           patterns: [
             {
-              group: ['@core/*', '@catalog/*', '@my-tabs/*', '@player/*'],
+              group: ['@core/*', '@catalog/*', '@my-tabs/*', '@player/*', '@practice/*'],
               message: boundaryMessage,
             },
           ],
@@ -61,7 +61,7 @@ module.exports = tseslint.config(
   },
   // Los módulos no tocan el layout de core.
   {
-    files: ['src/app/{catalog,my-tabs,player}/**/*.ts'],
+    files: ['src/app/{catalog,my-tabs,player,practice}/**/*.ts'],
     ignores: ['**/*.spec.ts'],
     rules: {
       'no-restricted-imports': [
@@ -78,7 +78,7 @@ module.exports = tseslint.config(
         'error',
         {
           patterns: [
-            ...onlyPublicApi('my-tabs', 'player'),
+            ...onlyPublicApi('my-tabs', 'player', 'practice'),
             { group: ['@core/layout/*'], message: boundaryMessage },
           ],
         },
@@ -93,7 +93,7 @@ module.exports = tseslint.config(
         'error',
         {
           patterns: [
-            ...onlyPublicApi('catalog', 'player'),
+            ...onlyPublicApi('catalog', 'player', 'practice'),
             { group: ['@core/layout/*'], message: boundaryMessage },
           ],
         },
@@ -108,7 +108,23 @@ module.exports = tseslint.config(
         'error',
         {
           patterns: [
-            ...onlyPublicApi('catalog', 'my-tabs'),
+            ...onlyPublicApi('catalog', 'my-tabs', 'practice'),
+            { group: ['@core/layout/*'], message: boundaryMessage },
+          ],
+        },
+      ],
+    },
+  },
+  // practice es una hoja: solo usa core/storage, core/navigation y shared.
+  {
+    files: ['src/app/practice/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['@catalog/*', '@my-tabs/*', '@player/*'], message: boundaryMessage },
             { group: ['@core/layout/*'], message: boundaryMessage },
           ],
         },

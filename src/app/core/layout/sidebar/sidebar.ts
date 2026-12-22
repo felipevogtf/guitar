@@ -14,7 +14,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/ro
 import { filter, map } from 'rxjs';
 import { Icon } from '@shared/ui/icon/icon';
 import { IconButton } from '@shared/ui/icon-button/icon-button';
-import { NAV_ITEMS, NavItem, isUnder } from '@core/navigation/nav-item';
+import { NAV_ITEMS, NAV_STATUS, NavItem, isUnder } from '@core/navigation/nav-item';
 
 const STORAGE_KEY = 'guitar.sidebar.open-groups';
 
@@ -36,6 +36,9 @@ export class Sidebar {
 
   private readonly router = inject(Router);
   private readonly registered = inject(NAV_ITEMS, { optional: true }) ?? [];
+
+  /** Texto del pie (la racha de práctica); sin módulo que lo aporte, no hay pie. */
+  protected readonly status = inject(NAV_STATUS, { optional: true });
 
   protected readonly items = computed(() => [...this.registered].sort((a, b) => a.order - b.order));
 
